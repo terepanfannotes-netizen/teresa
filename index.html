@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>池田瑛紗 ランダムブログ</title>
+
+<meta property="og:title" content="押すと池田瑛紗のブログにランダムで飛びます">
+<meta property="og:description" content="今日のてれぱんブログはどれ？">
+<meta name="twitter:card" content="summary">
+
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         font-family: system-ui, sans-serif; background:#f6f1fb; color:#5a3d7a; text-align:center; }
+  a { color:#7e4bb0; }
+</style>
+</head>
+<body>
+<p id="msg">ブログを抽選中…<br><small><a id="fallback" href="https://www.nogizaka46.com/s/n46/diary/MEMBER/list?ct=55397">跳不过去的话点这里</a></small></p>
+
+<script>
+// 池田瑛紗 在乃木坂46官网的成员编号
+const CT = "55397";
+const API = "https://www.nogizaka46.com/s/n46/api/list/blog";
+
+// 官网接口是 JSONP 格式（固定调用 res(...)），用 <script> 标签就能跨域读取，不需要自己的服务器
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    window.res = (data) => { resolve(data); s.remove(); };
+    s.onerror = reject;
+    s.src = `${API}?ct=${CT}&${params}&_=${Date.now()}`;
+    document.head.appendChild(s);
+    setTimeout(() => reject(new Error("timeout")), 8000);
+  });
+}
+
+(async () => {
+  try {
+    // 1. 先问一下总共有多少篇
+    const first = await jsonp("rw=1&st=0");
+    const total = parseInt(first.count, 10);
+    // 2. 随机抽一篇
+    const n = Math.floor(Math.random() * total);
+    const pick = await jsonp(`rw=1&st=${n}`);
+    location.replace(pick.data[0].link);
+  } catch (e) {
+    // 接口出问题时退回到博客列表页
+    location.replace(document.getElementById("fallback").href);
+  }
+})();
+</script>
+</body>
+</html>
