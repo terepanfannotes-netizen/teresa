@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>池田瑛紗 ランダムブログ</title>
+
+<meta property="og:title" content="押すと池田瑛紗のブログにランダムで飛びます">
+<meta property="og:description" content="今日のてれぱんブログはどれ？">
+<meta name="twitter:card" content="summary">
+
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         font-family: system-ui, sans-serif; background:#f6f1fb; color:#5a3d7a; text-align:center; }
+  a { color:#7e4bb0; }
+</style>
+</head>
+<body>
+<p id="msg">ブログを抽選中…<br><small><a id="fallback" href="https://www.nogizaka46.com/s/n46/diary/MEMBER/list?ct=55397">移動しない場合はこちら</a></small></p>
+
+<script>
+// 乃木坂46公式サイトでの池田瑛紗のメンバーコード
+const CT = "55397";
+const API = "https://www.nogizaka46.com/s/n46/api/list/blog";
+
+// 5期生リレーブログ（2022/4/29〜2023/1/29）のうち池田瑛紗が書いた26本。更新終了済みなので固定リスト
+const RELAY = ["101102","101065","101042","101003","100969","100937","100910","100856","100825","100795","100769","100742","100708","100682","100651","100608","100553","100494","100466","100413","100383","100344","100312","100283","100253","100218"];
+
+// 公式サイトのAPIはJSONP形式（常に res(...) を呼ぶ）なので、<script>タグで読み込める。サーバー不要
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    window.res = (data) => { resolve(data); s.remove(); };
+    s.onerror = reject;
+    s.src = `${API}?ct=${CT}&${params}&_=${Date.now()}`;
+    document.head.appendChild(s);
+    setTimeout(() => reject(new Error("timeout")), 8000);
+  });
+}
+
+(async () => {
+  try {
+    // 1. 個人ブログの記事数を取得
+    const first = await jsonp("rw=1&st=0");
+    const total = parseInt(first.count, 10);
+    // 2. 個人ブログ＋5期生リレーブログ全体からランダムに1本選ぶ
+    const n = Math.floor(Math.random() * (total + RELAY.length));
+    if (n < RELAY.length) {
+      location.replace("https://www.nogizaka46.com/s/n46/diary/detail/" + RELAY[n]);
+      return;
+    }
+    const pick = await jsonp(`rw=1&st=${n - RELAY.length}`);
+    location.replace(pick.data[0].link);
+  } catch (e) {
+    // うまくいかない時はブログ一覧ページへ
+    location.replace(document.getElementById("fallback").href);
+  }
+})();
+</script>
+</body>
+</html>
